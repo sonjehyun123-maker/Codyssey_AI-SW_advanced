@@ -48,6 +48,7 @@ def collect_metrics() -> dict:
 
     null_age_raw = int(df["customer_age"].isna().sum())   # 대치 전에 저장
     null_gender_raw = int(df["customer_gender"].isna().sum())
+    age_var_before = float(df["customer_age"].dropna().var())  # 대치 전 분산
 
     analyzer.extract_multimodal_features()
     analyzer.handle_missing_values(strategy="group_median")
@@ -126,7 +127,7 @@ def collect_metrics() -> dict:
         "date_min": df["order_date"].min().strftime("%Y-%m-%d"),
         "date_max": df["order_date"].max().strftime("%Y-%m-%d"),
         "null_age": null_age_raw,
-        "age_var_before": null_age_raw / n_rows * 100,
+        "age_var_before": age_var_before,
         "null_gender": null_gender_raw,
         "null_age_pct": null_age_raw / n_rows * 100,
         "null_gender_pct": null_gender_raw / n_rows * 100,
@@ -283,18 +284,19 @@ df.head(5)"""))
 - **결제 금액 분포**: 평균 {won(m['amt_mean'])}원, 중앙값 {won(m['amt_median'])}원, 최댓값 {won(m['amt_max'])}원.
   평균이 중앙값의 {m['amt_mean'] / m['amt_median']:.2f}배로 **오른쪽으로 긴 꼬리(right-skewed)** 분포입니다.
 - **시사점**: 평균이 중앙값을 크게 웃도는 형태는 소수 대형 결제가 평균을 끌어올린다는 뜻이므로,
-  대푯값으로 중앙값을 함께 보고하고 IQR 기반 경계 처리가 필요합니다. 나이 결측치는 카테고리별 구매 성향이
-  다르므로 그룹별 중앙값 대치가 적절합니다."""))
+  대푯값으로 중앙값을 함께 보고하고 IQR 기반 경계 처리가 필요합니다. 나이 결측치는 카테고리별로 연령 분포가
+  다를 수 있어 그룹별 중앙값 대치를 기본 전략으로 둡니다(이 데이터에서는 5개 카테고리 중앙값이 모두 35세라서
+  전체 중앙값 대치와 결과가 같습니다)."""))
 
     cells.append(nbf.v4.new_markdown_cell("""## 3. 멀티모달 피처 엔지니어링
 - **이미지**: `for` 루프 없이 NumPy 축 연산으로 이미지별 픽셀 평균/표준편차, R·G·B 채널 평균을 계산합니다.
 - **텍스트**: 상품명의 문자 수(`product_name_len`)와 어절 수(`product_word_count`)를 파생 변수로 만듭니다.
-- **NumPy 축 벡터화 성능 벤치마크 (#16)**: 1,500개 이미지 텐서에 대해 순수 Python for loop 방식과 NumPy 축 벡터화 연산(`axis=(1, 2, 3)`)의 실행 시간과 결과 일치성을 정량 비교합니다."""))
+- **NumPy 축 벡터화 성능 벤치마크 (#16)**: 1,500개 이미지 텐서에 대해 사진별 for loop(안쪽 계산은 NumPy) 방식과 NumPy 축 벡터화 연산(`axis=(1, 2, 3)`)의 실행 시간과 결과 일치성을 정량 비교합니다."""))
 
     cells.append(nbf.v4.new_code_cell("""import time
 
-# 벤치마크: NumPy 벡터화 vs 순수 Python for loop (#16)
-# 1. Python for loop 방식
+# 벤치마크: NumPy 벡터화 vs 사진별 for loop (#16)
+# 1. 사진별 For Loop + NumPy 방식
 t0 = time.perf_counter()
 loop_means = np.zeros(len(images))
 for i in range(len(images)):
@@ -311,7 +313,7 @@ all_match = bool(np.allclose(loop_means, vec_means))
 is_c_contiguous = bool(images.flags["C_CONTIGUOUS"])
 
 benchmark_df = pd.DataFrame({
-    "방식": ["Python For Loop (단건 반복)", "NumPy Axis Vectorization (축 연산)"],
+    "방식": ["사진별 For Loop + NumPy", "NumPy Axis Vectorization (축 연산)"],
     "실행 시간": [f"{t_loop:.5f}초", f"{t_vec:.5f}초"],
     "상대 속도": ["1.00x (기준)", f"{speedup:.2f}x 고속화"],
     "결과 일치 (allclose)": ["-", str(all_match)],
@@ -320,8 +322,7 @@ benchmark_df = pd.DataFrame({
 benchmark_df"""))
 
     cells.append(nbf.v4.new_markdown_cell(f"""### NumPy 벡터화 성능 분석 해석 (#16)
-- **수치 근거**: 1,500장 64x64x3 RGB 이미지(약 17.58 MiB)에 대해 축 벡터 연산(`axis=(1, 2, 3)`)은 순수 Python 반복문 대비
-  유의미한 연산 시간 단축을 달성하며, 두 방식의 계산 결과는 오차 없이 정확히 일치(`allclose=True`)합니다.
+- **수치 근거**: 1,500장 64x64x3 RGB 이미지(약 17.58 MiB)에 대해 축 벡터 연산(`axis=(1, 2, 3)`)은 사진별 반복문 대비 빠릅니다(위 표의 `상대 속도` 참고, 1회 측정이라 실행마다 달라질 수 있음). 두 방식의 결과는 허용 오차 내에서 일치합니다(`allclose=True`). 순수 파이썬 4중 루프와의 비교는 `test/benchmark_mean.py`를 참고하세요(약 100배 이상 차이).
 - **이론적 원리**: NumPy 배열은 메모리 상에 C-연속(C-contiguous) 형태로 배치되어 캐시 지역성(Cache Locality)을
   극대화하며, Python 인터프리터의 바이트코드 루프 오버헤드 없이 C 내부 루프 및 CPU의 SIMD(단일 명령어 다중 데이터)
   명령어를 활용해 블록 단위로 병렬 처리합니다."""))
@@ -413,8 +414,7 @@ print("\\n이상치 카테고리 분포:")
 print(df.loc[is_outlier, "category"].value_counts().to_string())"""))
 
     cells.append(nbf.v4.new_markdown_cell(f"""### 결측치·이상치 처리 해석
-- **결측치**: 대치 후 결측치는 {m['nulls_after']}건입니다. 나이는 상품 카테고리별 중앙값으로 채워
-  카테고리별 구매 연령대 차이를 보존했습니다.
+- **결측치**: 대치 후 결측치는 {m['nulls_after']}건입니다. 나이는 상품 카테고리별 중앙값으로 채웠습니다. 다만 모든 카테고리 중앙값이 35세로 같아, 실제로는 {m['null_age']}건 모두 35세로 대치되었습니다(대치 후 나이 히스토그램의 35세 막대가 솟는 이유).
 - **이상치 규모**: Q1 {won(m['q1'])}원, Q3 {won(m['q3'])}원, IQR {won(m['iqr'])}원이며 상한은 **{won(m['upper'])}원**입니다.
   이를 넘는 결제는 **{m['n_outlier']}건({m['outlier_pct']:.1f}%)**입니다.
 - **탐지 결과의 성격**: 이상치 중 가장 많은 카테고리는 **{m['top_outlier_cat']} {m['top_outlier_n']}건**입니다
