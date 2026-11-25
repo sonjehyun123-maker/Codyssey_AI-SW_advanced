@@ -403,8 +403,8 @@ var_comp_df"""))
 - **수치 근거**: {m['null_age']}건({m['null_age_pct']:.1f}%)의 결측치를 카테고리별 중앙값으로 대치한 결과, 대치 전 분산은 약 **{m['age_var_before']:.2f}**에서 대치 후 약 **{m['age_var_after']:.2f}**로
   소폭 감소하여 **분산비(대치 후 분산 / 대치 전 분산)는 약 {m['age_var_after'] / m['age_var_before']:.2f}**을 기록했습니다.
 - **시사점**: 분산비가 1보다 작아진 것은 대치값이 각 카테고리의 대표값(중앙값)으로 채워지면서 중앙값 주변의 데이터 집중도가 상승한 결과입니다.
-  분산 감소 폭이 약 4% 내외로 통제되어 원본 연령 분포 구조를 심각하게 왜곡하지 않았음을 확인하였으며,
-  분석 시 결측률(3.9%)과 그룹별 분포 특성을 함께 고려해야 합니다."""))
+  분산 감소 폭이 약 {abs(1 - m['age_var_after'] / m['age_var_before']) * 100:.0f}% 내외로 통제되어 원본 연령 분포 구조를 심각하게 왜곡하지 않았음을 확인하였으며,
+  분석 시 결측률({m['null_age_pct']:.1f}%)과 그룹별 분포 특성을 함께 고려해야 합니다."""))
 
     cells.append(nbf.v4.new_code_cell("""is_outlier, outlier_stats = analyzer.detect_outliers(column="amount", iqr_multiplier=1.5, action="clip")
 print(f"Q1 = {outlier_stats['q1']:,.0f}원, Q3 = {outlier_stats['q3']:,.0f}원, IQR = {outlier_stats['iqr']:,.0f}원")

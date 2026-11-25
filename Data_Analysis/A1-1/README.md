@@ -30,6 +30,8 @@ Data_Analysis/A1-1/
 │   ├── generate_dataset.py         # 멀티모달 1,500건 데이터셋 생성 스크립트
 │   ├── pipeline.py                 # 객체지향 DataAnalyzer 파이프라인 모듈
 │   └── build_notebook.py           # 지표 산출 → 마크다운 수치 주입 → nbclient 실제 실행 → 노트북 저장
+├── test/
+│   └── benchmark_mean.py           # 이미지 평균 계산 4가지 방식(순수 루프/사진별 루프/axis/reshape) 속도 비교
 ├── A1-1학습용.md                   # 2단계(직관적 설명 + 심층 분석) 학습 개념서
 ├── A1-1_실무구현_해설서.md         # 코드 아키텍처 및 1:1 평가 항목 실무 해설서
 └── README.md                       # 프로젝트 개요, 이론적 분석 및 비즈니스 전략 리포트
