@@ -20,7 +20,7 @@ class DataAnalyzer:
     def load_data(
         self,
         csv_path: str,
-        img_path: Optional[str] = None
+        img_path: Optio학al[str] = None
     ) -> Tuple[pd.DataFrame, Optional[np.ndarray]]:
         """거래 CSV와 이미지 배열을 로드한다."""
         if not os.path.exists(csv_path):
@@ -86,7 +86,8 @@ class DataAnalyzer:
         self,
         strategy: str = "group_median",
         target_col: str = "customer_age",
-        group_col: str = "category"
+        group_col: str = "category",
+        cat_col: str = "customer_gender"
     ) -> pd.DataFrame:
         """범주형은 최빈값, 수치형은 그룹별 통계치로 결측치를 대치한다."""
         if self.df is None:
@@ -98,10 +99,10 @@ class DataAnalyzer:
                 f"지원하지 않는 strategy입니다: {strategy!r}. 사용 가능: {sorted(valid_strategies)}"
             )
 
-        if "customer_gender" in self.df.columns and self.df["customer_gender"].isna().sum() > 0:
-            gender_mode = self.df["customer_gender"].mode()[0]
-            self.df["customer_gender"] = self.df["customer_gender"].fillna(gender_mode)
-            self.imputation_stats["customer_gender_mode"] = gender_mode
+        if cat_col in self.df.columns and self.df[cat_col].isna().sum() > 0:
+            cat_mode = self.df[cat_col].mode()[0]
+            self.df[cat_col] = self.df[cat_col].fillna(cat_mode)
+            self.imputation_stats[f"{cat_col}_mode"] = cat_mode
 
         if target_col in self.df.columns and self.df[target_col].isna().sum() > 0:
             if strategy == "group_median":
@@ -111,7 +112,7 @@ class DataAnalyzer:
                 group_stats = self.df.groupby(group_col)[target_col].transform("mean")
                 overall_stat = self.df[target_col].mean()
             else:
-                overall_stat = self.df[target_col].median()
+                overall_stat = self.df[target_col].mode()[0]
                 group_stats = overall_stat
 
             self.df[target_col] = self.df[target_col].fillna(group_stats).fillna(overall_stat)

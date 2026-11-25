@@ -46,11 +46,12 @@ def collect_metrics() -> dict:
 
     n_rows, n_cols_raw = df.shape
 
-    null_age_raw = int(df["customer_age"].isna().sum())
+    null_age_raw = int(df["customer_age"].isna().sum())   # 대치 전에 저장
     null_gender_raw = int(df["customer_gender"].isna().sum())
 
     analyzer.extract_multimodal_features()
     analyzer.handle_missing_values(strategy="group_median")
+    age_var_after = float(df["customer_age"].var())  # 대치 후 분산
     mask, outlier_stats = analyzer.detect_outliers(column="amount", iqr_multiplier=1.5, action="clip")
     rfm = analyzer.calculate_rfm()
 
@@ -125,6 +126,7 @@ def collect_metrics() -> dict:
         "date_min": df["order_date"].min().strftime("%Y-%m-%d"),
         "date_max": df["order_date"].max().strftime("%Y-%m-%d"),
         "null_age": null_age_raw,
+        "age_var_before": null_age_raw / n_rows * 100,
         "null_gender": null_gender_raw,
         "null_age_pct": null_age_raw / n_rows * 100,
         "null_gender_pct": null_gender_raw / n_rows * 100,
@@ -140,6 +142,7 @@ def collect_metrics() -> dict:
         "lower": outlier_stats["lower_bound"],
         "n_outlier": outlier_stats["outlier_count"],
         "outlier_pct": outlier_stats["outlier_ratio"] * 100,
+        "age_var_after": age_var_after,
         "clipped_loss_share": clipped_loss_share,
         "top_outlier_cat": top_outlier_cat,
         "top_outlier_n": top_outlier_n,
