@@ -233,10 +233,11 @@ class DataAnalyzer:
         temp_df = temp_df[temp_df[order_date_col] < ref_dt]
 
         rfm = temp_df.groupby(customer_id_col).agg(
-            recency=(order_date_col, lambda dates: (ref_dt - dates.max()).days),
+            last_date=(order_date_col, "max"),
             frequency=(order_date_col, "count"),
             monetary=(amount_col, "sum")
         ).reset_index()
+        rfm.insert(1, "recency", (ref_dt - rfm.pop("last_date")).dt.days)
 
         rfm["R_score"] = self._percentile_score(rfm["recency"], ascending=False)
         rfm["F_score"] = self._percentile_score(rfm["frequency"], ascending=True)
@@ -244,23 +245,15 @@ class DataAnalyzer:
 
         rfm["RFM_Score"] = rfm["R_score"] * 100 + rfm["F_score"] * 10 + rfm["M_score"]
 
-        def assign_segment(row: pd.Series) -> str:
-            r = row["R_score"]
-            f = row["F_score"]
-            m = row["M_score"]
-
-            if r >= 3 and f >= 3 and m >= 3:
-                return "VIP"
-            elif r >= 3 and row["frequency"] == 1:
-                return "New"
-            elif r >= 3 and (f >= 2 or m >= 2):
-                return "Loyal"
-            elif r <= 2 and (f >= 3 or m >= 3):
-                return "At_Risk"
-            else:
-                return "Churned"
-
-        rfm["segment"] = rfm.apply(assign_segment, axis=1)
+        r, f, m = rfm["R_score"], rfm["F_score"], rfm["M_score"]
+        conditions = [
+            (r >= 3) & (f >= 3) & (m >= 3),          # VIP
+            (r >= 3) & (rfm["frequency"] == 1),      # New (Loyal보다 먼저)
+            (r >= 3) & ((f >= 2) | (m >= 2)),        # Loyal
+            (r <= 2) & ((f >= 3) | (m >= 3)),        # At_Risk
+        ]
+        choices = ["VIP", "New", "Loyal", "At_Risk"]
+        rfm["segment"] = np.select(conditions, choices, default="Churned")
         self.rfm_df = rfm
         return rfm
 
