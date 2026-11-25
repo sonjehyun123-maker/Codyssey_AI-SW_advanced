@@ -24,7 +24,7 @@ Data_Analysis/A1-1/
 │   └── product_images.npy          # 1,500건 상품 이미지 텐서 (64x64x3 uint8 RGB 배열)
 ├── notebooks/
 │   ├── analysis_report.ipynb       # 6종 차트, 벤치마크, 분산비 표가 포함된 실행 완료 원본 노트북
-│   ├── analysis_report.html        # 평가용 독립 실행 결과 웹 리포트 (차트 출력 포함, 811KB)
+│   ├── analysis_report.html        # 평가용 독립 실행 결과 웹 리포트 (차트 출력 포함)
 │   └── execution_log.txt           # nbclient 자동 실행 검증 로그 (#2 평가 증빙)
 ├── src/
 │   ├── generate_dataset.py         # 멀티모달 1,500건 데이터셋 생성 스크립트

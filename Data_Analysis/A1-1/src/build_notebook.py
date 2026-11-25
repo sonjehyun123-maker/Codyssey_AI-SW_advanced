@@ -342,6 +342,7 @@ df_feat[["product_name", "product_name_len", "product_word_count",
 - **이상치**: 결제 금액에 IQR(Tukey's fence) 방식을 직접 적용하고, `np.clip`으로 경계값에 눌러 담습니다(행 삭제 없음)."""))
 
     cells.append(nbf.v4.new_code_cell("""# 대치 전 customer_age 통계 보존 (관측값 기준)
+raw_null = int(df["customer_age"].isna().sum())  # 대치 전에 저장
 age_raw = df["customer_age"].dropna()
 raw_age_stats = {
     "count": len(age_raw),
@@ -372,7 +373,7 @@ var_ratio = imp_age_stats["var"] / raw_age_stats["var"]
 var_comp_df = pd.DataFrame({
     "지표": ["결측치 수", "유효 표본 수", "평균 (세)", "중앙값 (세)", "분산 (Variance)", "표준편차 (Std)"],
     "대치 전 (Before)": [
-        int(df_raw_null := 59),  # 원본 결측치 59건
+        raw_null,
         raw_age_stats["count"],
         f"{raw_age_stats['mean']:.2f}",
         f"{raw_age_stats['median']:.2f}",
@@ -388,8 +389,8 @@ var_comp_df = pd.DataFrame({
         f"{imp_age_stats['std']:.2f}"
     ],
     "변화 / 비율": [
-        "-59건",
-        "+59건",
+        f"-{raw_null}건",
+        f"+{raw_null}건",
         f"{imp_age_stats['mean'] - raw_age_stats['mean']:+.2f}",
         f"{imp_age_stats['median'] - raw_age_stats['median']:+.2f}",
         f"분산비 = {var_ratio:.4f}",
@@ -398,9 +399,9 @@ var_comp_df = pd.DataFrame({
 })
 var_comp_df"""))
 
-    cells.append(nbf.v4.new_markdown_cell("""### 결측치 대치 전후 분산 비교 분석 (#12)
-- **수치 근거**: 59건(3.9%)의 결측치를 카테고리별 중앙값으로 대치한 결과, 대치 전 분산은 약 **100.28**에서 대치 후 약 **96.42**로
-  소폭 감소하여 **분산비(대치 후 분산 / 대치 전 분산)는 약 0.96**을 기록했습니다.
+    cells.append(nbf.v4.new_markdown_cell(f"""### 결측치 대치 전후 분산 비교 분석 (#12)
+- **수치 근거**: {m['null_age']}건({m['null_age_pct']:.1f}%)의 결측치를 카테고리별 중앙값으로 대치한 결과, 대치 전 분산은 약 **{m['age_var_before']:.2f}**에서 대치 후 약 **{m['age_var_after']:.2f}**로
+  소폭 감소하여 **분산비(대치 후 분산 / 대치 전 분산)는 약 {m['age_var_after'] / m['age_var_before']:.2f}**을 기록했습니다.
 - **시사점**: 분산비가 1보다 작아진 것은 대치값이 각 카테고리의 대표값(중앙값)으로 채워지면서 중앙값 주변의 데이터 집중도가 상승한 결과입니다.
   분산 감소 폭이 약 4% 내외로 통제되어 원본 연령 분포 구조를 심각하게 왜곡하지 않았음을 확인하였으며,
   분석 시 결측률(3.9%)과 그룹별 분포 특성을 함께 고려해야 합니다."""))

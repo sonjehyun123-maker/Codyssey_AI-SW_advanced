@@ -20,7 +20,7 @@ class DataAnalyzer:
     def load_data(
         self,
         csv_path: str,
-        img_path: Optio학al[str] = None
+        img_path: Optional[str] = None
     ) -> Tuple[pd.DataFrame, Optional[np.ndarray]]:
         """거래 CSV와 이미지 배열을 로드한다."""
         if not os.path.exists(csv_path):

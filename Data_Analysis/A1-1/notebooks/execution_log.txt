@@ -1,11 +1,11 @@
 ======================================================================
 A1-1 Notebook Execution Log (#2 Proof of Execution)
 ======================================================================
-Execution Timestamp : 2026-11-25 22:20:19
-Python Version      : 3.14.3 (C:\Users\재현\AppData\Local\Python\pythoncore-3.14-64\python.exe)
+Execution Timestamp : 2026-11-25 22:26:13
+Python Version      : 3.13.18 (/usr/local/bin/python3)
 Notebook File       : analysis_report.ipynb
 Total Cells         : 36 (Code Cells: 20, Markdown Cells: 16)
-Execution Duration  : 4.99 seconds
+Execution Duration  : 5.97 seconds
 Execution Status    : SUCCESS
 Kernel Name         : python3
 ----------------------------------------------------------------------

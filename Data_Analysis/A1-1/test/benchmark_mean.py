@@ -1,9 +1,11 @@
 """이미지 1,500장의 '사진별 평균 밝기'를 4가지 방법으로 구하고 시간 비교."""
 
+import os
 import time
 import numpy as np
 
-images = np.load("data/product_images.npy")   # shape (1500, 64, 64, 3)
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # test의 상위 = A1-1
+images = np.load(os.path.join(BASE, "data", "product_images.npy"))   # shape (1500, 64, 64, 3)
 N = images.shape[0]
 
 
