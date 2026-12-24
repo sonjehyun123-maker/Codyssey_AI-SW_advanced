@@ -67,7 +67,7 @@ def four_point_transform(image: np.ndarray, pts: np.ndarray) -> np.ndarray:
     """정렬된 4개 꼭짓점을 기준으로 이미지를 반듯한 직사각형으로 투시 변환(Warp Perspective).
 
     Args:
-        image: 원본 이미지 (RGB 또는 Grayscale)
+        image: 원본 이미지 (BGR 또는 Grayscale)
         pts: 4개의 꼭짓점 좌표 (4, 2)
 
     Returns:

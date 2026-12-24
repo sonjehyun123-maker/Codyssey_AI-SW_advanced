@@ -261,7 +261,7 @@ def main():
         gui.run()
     else:
         print("사용법 안내:")
-        print("1) 이미지 파일 스캔 GUI 실행: python src/gui.py --image test_images/sample.jpg")
+        print("1) 이미지 파일 스캔 GUI 실행: python src/gui.py --image test_images/cond1_simple_1.jpg")
         print("2) 실시간 웹캠 스캔 실행:       python src/gui.py --webcam")
 
 

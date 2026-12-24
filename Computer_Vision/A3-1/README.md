@@ -53,10 +53,10 @@ A3-1/
 1. Grayscale & Gaussian Blur (노이즈 평활화)
       │
       ▼
-2. Canny Edge Detection (경계선 검출)
+2. Canny Edge Detection & Morphology Close (경계선 검출, 끊어진 선 연결)
       │
       ▼
-3. findContours & approxPolyDP (RDP 4점 근사 및 사각형 추출)
+3. findContours & convexHull & approxPolyDP (면적 15% 이상, 꼭짓점 4개인 가장 큰 도형 선택)
       │
       ▼
 4. 4-Corner Ordering (좌표의 합/차 트릭: TL, TR, BR, BL 정렬)
@@ -101,7 +101,7 @@ python src/gui.py --image test_images/cond1_simple_1.jpg
   - `Q` 또는 `ESC`: 프로그램 종료
 
 ### 4) 실시간 웹캠 스캐너 실행
-웹캠에 문서를 비추면 초록색 윤곽선이 자동으로 추적되며, `S` 키 입력 시 즉시 캡처하여 스캔본을 저장합니다.
+웹캠에 문서를 비추면 프레임마다 문서를 찾아 초록색 윤곽선을 표시하며, `S` 키 입력 시 즉시 캡처하여 스캔본을 저장합니다.
 ```bash
 python src/gui.py --webcam
 ```
