@@ -3,7 +3,7 @@
 A3-1: 휴대폰으로 찍은 종이를 똑바르게 펴서 스캔하게 만들기
 - Canny Edge Detection
 - Contour Extraction & 4-Corner Approximation (RDP Algorithm)
-- 4-Corner Points Ordering (Sum/Difference technique)
+- 4-Corner Points Ordering (중심각 정렬 + 윗변 찾기)
 - Homography Perspective Transform (Warp Perspective)
 - Adaptive Thresholding for B&W scanned output
 """
@@ -42,25 +42,30 @@ def imwrite_unicode(path: str, img: np.ndarray) -> bool:
 def order_points(pts: np.ndarray) -> np.ndarray:
     """4개의 꼭짓점 좌표를 [좌상(TL), 우상(TR), 우하(BR), 좌하(BL)] 순서로 정렬.
 
+    종이가 화면에서 45도 미만으로 돌아간 경우를 가정한다. 그보다 많이 돌아가면
+    모양만으로는 어느 쪽이 위인지 알 수 없어 결과가 옆으로 누울 수 있다.
+
     Args:
         pts: (4, 2) 크기의 꼭짓점 좌표 배열
 
     Returns:
         정렬된 (4, 2) 크기의 float32 좌표 배열
     """
-    rect = np.zeros((4, 2), dtype="float32")
+    pts = np.array(pts, dtype="float32").reshape(4, 2)
 
-    # x + y 합 계산: 좌상단(TL)은 합이 최소, 우하단(BR)은 합이 최대
-    s = pts.sum(axis=1)
-    rect[0] = pts[np.argmin(s)]
-    rect[2] = pts[np.argmax(s)]
+    # 1. 네 점의 중심에서 본 각도로 정렬: 화면에서 시계방향 순서가 되고 같은 점이 두 번 나오지 않는다
+    center = pts.mean(axis=0)
+    angles = np.arctan2(pts[:, 1] - center[1], pts[:, 0] - center[0])
+    ring = pts[np.argsort(angles)]
 
-    # y - x 차 계산 (또는 diff): 우상단(TR)은 diff가 최소, 좌하단(BL)은 diff가 최대
-    diff = np.diff(pts, axis=1)
-    rect[1] = pts[np.argmin(diff)]
-    rect[3] = pts[np.argmax(diff)]
+    # 2. 윗변 찾기: 각 점에서 시작하는 변과 마주 보는 변의 방향을 더해, 가장 오른쪽을 향하는 것을 고른다
+    #    (원근 때문에 한 변이 기울어도 마주 보는 변과 합치면 종이의 방향이 더 정확하다)
+    edges = np.roll(ring, -1, axis=0) - ring
+    directions = edges - np.roll(edges, -2, axis=0)
+    rightness = directions[:, 0] / np.maximum(np.linalg.norm(directions, axis=1), 1e-6)
 
-    return rect
+    # 3. 윗변이 시작하는 점(좌상)이 맨 앞에 오도록 돌린다
+    return np.roll(ring, -int(np.argmax(rightness)), axis=0)
 
 
 def four_point_transform(image: np.ndarray, pts: np.ndarray) -> np.ndarray:

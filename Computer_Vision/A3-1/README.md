@@ -60,7 +60,7 @@ A3-1/
 3. findContours & convexHull & approxPolyDP (면적 15% 이상, 꼭짓점 4개인 가장 큰 도형 선택)
       │
       ▼
-4. 4-Corner Ordering (좌표의 합/차 트릭: TL, TR, BR, BL 정렬)
+4. 4-Corner Ordering (중심각 정렬 후 윗변 찾기: TL, TR, BR, BL 정렬)
       │
       ▼
 5. getPerspectiveTransform & warpPerspective (호모그래피 평면 보정)
