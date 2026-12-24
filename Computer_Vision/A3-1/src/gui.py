@@ -165,7 +165,9 @@ class InteractiveScannerGUI:
             if key in [ord("q"), 27]:  # 'q' or ESC
                 break
             elif key == ord("s"):  # 's' to save
-                if self.last_results and self.last_results["scanned"] is not None:
+                if not self.last_results["success"]:
+                    print("[저장 안 함] 문서를 찾지 못했습니다. 트랙바 값을 조절해 보세요.")
+                else:
                     # 원본 스케일 기준으로 고해상도 재스캔
                     full_scanner = DocumentScanner(
                         blur_ksize=self.blur_ksize,
@@ -175,11 +177,8 @@ class InteractiveScannerGUI:
                         adaptive_c=self.adaptive_c,
                     )
                     # 스케일 보정된 doc_pts 계산
-                    if self.last_results["doc_pts"] is not None:
-                        orig_pts = self.last_results["doc_pts"] / self.display_scale
-                        full_res = full_scanner.scan(self.orig_image, custom_pts=orig_pts)
-                    else:
-                        full_res = full_scanner.scan(self.orig_image)
+                    orig_pts = self.last_results["doc_pts"] / self.display_scale
+                    full_res = full_scanner.scan(self.orig_image, custom_pts=orig_pts)
 
                     save_count += 1
                     save_path = os.path.join(self.output_dir, f"scan_result_{save_count}.png")
@@ -226,6 +225,8 @@ def run_webcam_mode(camera_id: int = 0, output_dir: str = "output"):
         key = cv2.waitKey(1) & 0xFF
         if key in [ord("q"), 27]:
             break
+        elif key == ord("s") and not results["success"]:
+            print("[저장 안 함] 문서를 찾지 못했습니다. 문서의 네 모서리가 모두 보이게 해 주세요.")
         elif key == ord("s"):
             save_idx += 1
             path_warp = os.path.join(output_dir, f"webcam_scanned_{save_idx}.png")
