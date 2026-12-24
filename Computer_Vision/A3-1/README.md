@@ -27,6 +27,7 @@ A3-1/
 │   ├── gui.py                   # 트랙바 조절, 단계별 창 시각화, 웹캠 모드
 │   ├── evaluate_scanner.py      # 정답 꼭짓점과 비교하는 20장 정량 평가
 │   ├── eda.py                   # 밝기 히스토그램 분석
+│   ├── condition_test.py        # 그림자와 빛 반사의 영향 실험
 │   └── generate_test_samples.py # 합성 이미지 생성 (평가에는 사용하지 않음)
 ├── test_images/                 # LMS 표준 테스트 이미지 20장
 │   ├── cond1_simple_1~5.jpg     # 단순 배경 + 정면
@@ -89,7 +90,13 @@ python src/evaluate_scanner.py
 python src/eda.py
 ```
 
-### 3) 대화형 트랙바 GUI 실행 (이미지 모드)
+### 3) 그림자와 빛 반사 실험
+성공하는 사진에 그림자와 반사를 합성해 검출 결과가 어떻게 바뀌는지 출력합니다.
+```bash
+python src/condition_test.py
+```
+
+### 4) 대화형 트랙바 GUI 실행 (이미지 모드)
 슬라이더를 실시간으로 조절하며 블러 크기, Canny 임계값, 적응형 이진화 블록 크기를 튜닝할 수 있습니다.
 ```bash
 python src/gui.py --image test_images/cond1_simple_1.jpg
@@ -100,7 +107,7 @@ python src/gui.py --image test_images/cond1_simple_1.jpg
   - `R`: 트랙바 파라미터 초기화
   - `Q` 또는 `ESC`: 프로그램 종료
 
-### 4) 실시간 웹캠 스캐너 실행
+### 5) 실시간 웹캠 스캐너 실행
 웹캠에 문서를 비추면 프레임마다 문서를 찾아 초록색 윤곽선을 표시하며, `S` 키 입력 시 즉시 캡처하여 스캔본을 저장합니다.
 ```bash
 python src/gui.py --webcam
