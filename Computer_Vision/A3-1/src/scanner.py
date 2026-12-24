@@ -114,8 +114,8 @@ class DocumentScanner:
     def __init__(
         self,
         blur_ksize: int = 5,
-        canny_low: int = 75,
-        canny_high: int = 200,
+        canny_low: int = 20,
+        canny_high: int = 60,
         approx_eps_ratio: float = 0.02,
         adaptive_block_size: int = 21,
         adaptive_c: int = 10,
@@ -149,13 +149,13 @@ class DocumentScanner:
     def detect_edges(self, blurred: np.ndarray) -> np.ndarray:
         """Canny 에지 검출기를 적용하여 경계선 맵 생성."""
         edges = cv2.Canny(blurred, self.canny_low, self.canny_high)
-        # 끊어진 에지를 살짝 메우기 위한 모폴로지 닫기(선택)
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+        # 끊어진 종이 테두리를 이어 붙이기 위한 모폴로지 닫기
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (7, 7))
         edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, kernel)
         return edges
 
     def find_document_contour(
-        self, edges: np.ndarray, min_area_ratio: float = 0.05
+        self, edges: np.ndarray, min_area_ratio: float = 0.15
     ) -> Optional[np.ndarray]:
         """에지 맵에서 면적이 가장 크고 꼭짓점이 4개인 문서 사각형 윤곽선 탐색.
 
@@ -171,6 +171,9 @@ class DocumentScanner:
         )
         if not contours:
             return None
+
+        # 볼록 껍질로 감싸 구겨짐이나 작은 물체로 움푹 파인 테두리를 펴 준다
+        contours = [cv2.convexHull(c) for c in contours]
 
         # 면적 내림차순 정렬
         contours = sorted(contours, key=cv2.contourArea, reverse=True)

@@ -4,6 +4,7 @@
 각 실패 케이스의 원인(빛 반사, 그림자 구배, 복잡한 배경 에지 간섭)을 분석하여 리포트를 생성합니다.
 """
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,15 +18,63 @@ if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
 
 try:
-    from scanner import DocumentScanner, imread_unicode, imwrite_unicode
+    from scanner import DocumentScanner, imread_unicode, imwrite_unicode, order_points
 except ImportError:
-    from src.scanner import DocumentScanner, imread_unicode, imwrite_unicode
+    from src.scanner import DocumentScanner, imread_unicode, imwrite_unicode, order_points
+
+
+# 정답 영역과 90% 이상 겹쳐야 문서를 제대로 찾은 것으로 본다
+IOU_THRESHOLD = 0.9
+# 꼭짓점마다 정답과의 거리가 사진 대각선 길이의 3% 이내여야 한다
+CORNER_TOLERANCE = 0.03
+
+
+def compute_iou(pts_a, pts_b, img_shape) -> float:
+    """두 사각형이 사진 안에서 겹치는 비율(IoU = 교집합 / 합집합)을 계산."""
+    mask_a = np.zeros(img_shape[:2], dtype=np.uint8)
+    mask_b = np.zeros(img_shape[:2], dtype=np.uint8)
+    cv2.fillPoly(mask_a, [np.array(pts_a, dtype=np.int32)], 1)
+    cv2.fillPoly(mask_b, [np.array(pts_b, dtype=np.int32)], 1)
+
+    union = np.count_nonzero(mask_a | mask_b)
+    return np.count_nonzero(mask_a & mask_b) / union if union > 0 else 0.0
+
+
+def judge(doc_pts, gt_pts, img_shape):
+    """검출 결과를 정답 꼭짓점과 비교하여 (성공 여부, IoU, 판정 내용)을 반환."""
+    if doc_pts is None:
+        return False, 0.0, "FAIL (사각형을 못 찾음)"
+    if gt_pts is None:
+        return False, 0.0, "FAIL (문서가 여러 장이라 정답 없음)"
+
+    iou = compute_iou(doc_pts, gt_pts, img_shape)
+    if iou < IOU_THRESHOLD:
+        return False, iou, "FAIL (엉뚱한 영역을 찾음)"
+
+    # 정렬된 꼭짓점 4개를 정답의 좌상/우상/우하/좌하와 하나씩 비교
+    ordered = order_points(doc_pts)
+    gt = np.array(gt_pts, dtype=np.float32)
+    max_error = np.hypot(img_shape[0], img_shape[1]) * CORNER_TOLERANCE
+
+    if np.linalg.norm(ordered - gt, axis=1).max() <= max_error:
+        return True, iou, "SUCCESS"
+
+    # 순서를 돌려서 맞으면 꼭짓점은 찾았지만 결과가 옆으로 눕는 경우
+    for shift in range(1, 4):
+        rolled = np.roll(ordered, shift, axis=0)
+        if np.linalg.norm(rolled - gt, axis=1).max() <= max_error:
+            return False, iou, "FAIL (꼭짓점은 맞지만 방향이 돌아감)"
+
+    return False, iou, "FAIL (꼭짓점 위치가 다름)"
 
 
 def evaluate():
     test_dir = PROJECT_ROOT / "test_images"
     output_dir = PROJECT_ROOT / "output"
     os.makedirs(output_dir, exist_ok=True)
+
+    with open(test_dir / "ground_truth.json", encoding="utf-8") as f:
+        ground_truth = json.load(f)
 
     conditions = [
         ("단순 배경 + 정면", "cond1_simple"),
@@ -35,7 +84,7 @@ def evaluate():
     ]
 
     scanner = DocumentScanner(
-        blur_ksize=5, canny_low=60, canny_high=160, adaptive_block_size=21, adaptive_c=10
+        blur_ksize=5, canny_low=20, canny_high=60, adaptive_block_size=21, adaptive_c=10
     )
 
     summary = []
@@ -66,15 +115,14 @@ def evaluate():
 
             res = scanner.scan(img)
 
-            # 성공 판정: 꼭짓점 4개가 정상 검출되고 warped 결과가 생성되었는지
-            is_success = res["success"] and (res["doc_pts"] is not None)
+            # 성공 판정: 찾은 사각형이 정답 문서 영역과 일치하고 방향도 맞는지
+            is_success, iou, status_str = judge(
+                res["doc_pts"], ground_truth[filename], img.shape
+            )
 
             if is_success:
                 cond_success += 1
                 total_success += 1
-                status_str = "SUCCESS (4-Corners)"
-            else:
-                status_str = "FAIL (No 4-Corners)"
 
             # 스캔 결과물 저장
             out_filename = f"eval_{prefix}_{i}_scanned.png"
@@ -84,7 +132,7 @@ def evaluate():
             # 윤곽선 검출 시각화본도 저장
             imwrite_unicode(str(output_dir / f"eval_{prefix}_{i}_contour.png"), res["contour_drawn"])
 
-            print(f"[{cond_name}] {filename:20s} -> {status_str}")
+            print(f"[{cond_name}] {filename:20s} -> IoU {iou:.2f} | {status_str}")
 
         rate = (cond_success / cond_tests * 100) if cond_tests > 0 else 0
         summary.append(
