@@ -2,7 +2,7 @@
 
 A3-1 실시간 트랙바 조절 및 스캔 결과 시각화 도구.
 - 트랙바를 통한 실시간 파라미터 조절 (블러, Canny Low/High, 적응형 이진화 BlockSize, C)
-- 4분할 화면 시각화: [원본/윤곽선 | Canny 에지] / [원근 보정본 | 최종 스캔본]
+- 단계별 창 시각화: 원본 → 전처리 → 엣지 → 윤곽선 → 최종 스캔본
 - 키보드 단축키 지원 ('s': 저장, 'r': 리셋, 'q': 종료)
 - 웹캠 모드 지원 (--webcam)
 """
@@ -24,10 +24,13 @@ except ImportError:
 class InteractiveScannerGUI:
     """OpenCV 윈도우 및 트랙바를 이용한 실시간 인터랙티브 문서 스캐너."""
 
-    WINDOW_NAME = "Interactive Document Scanner (A3-1)"
+    WINDOW_NAME = "Interactive Document Scanner (A3-1)"  # 트랙바가 붙는 조절 창
+    STEP_WINDOWS = ["1. Original", "2. Preprocessed", "3. Edges", "4. Contours", "5. Result"]
 
-    def __init__(self, image: np.ndarray, output_dir: str = "output"):
+    def __init__(self, image: np.ndarray, output_dir: str = "output", view_width: int = 600):
         self.orig_image = image
+        # 단계별 창에 표시할 최대 크기
+        self.VIEW_W, self.VIEW_H = view_width, int(view_width * 0.8)
         self.output_dir = output_dir
         os.makedirs(output_dir, exist_ok=True)
 
@@ -53,14 +56,22 @@ class InteractiveScannerGUI:
         self.adaptive_c = 10
 
         self.last_results = None
+        self.trackbars_ready = False
 
     def _on_trackbar_change(self, _=None):
         """트랙바 값이 변경될 때마다 화면 갱신."""
-        self._update_display()
+        # 트랙바를 만드는 도중에도 호출될 수 있어, 모두 만들어진 뒤에만 값을 읽는다
+        if self.trackbars_ready:
+            self._update_display()
 
     def _setup_trackbars(self):
         """OpenCV 트랙바 생성."""
         cv2.namedWindow(self.WINDOW_NAME, cv2.WINDOW_AUTOSIZE)
+
+        # 단계별 창 5개를 3열 2행으로 배치하고, 마지막 칸에 조절 창을 둔다
+        for i, name in enumerate(self.STEP_WINDOWS + [self.WINDOW_NAME]):
+            cv2.namedWindow(name, cv2.WINDOW_AUTOSIZE)
+            cv2.moveWindow(name, (i % 3) * (self.VIEW_W + 20), (i // 3) * (self.VIEW_H + 100))
 
         cv2.createTrackbar(
             "Blur Kernel (Odd)", self.WINDOW_NAME, (self.blur_ksize - 1) // 2, 10, self._on_trackbar_change
@@ -81,6 +92,7 @@ class InteractiveScannerGUI:
         cv2.createTrackbar(
             "Adaptive C", self.WINDOW_NAME, self.adaptive_c, 30, self._on_trackbar_change
         )
+        self.trackbars_ready = True
 
     def _read_trackbar_values(self):
         """현재 트랙바에서 파라미터 읽기."""
@@ -95,8 +107,15 @@ class InteractiveScannerGUI:
 
         self.adaptive_c = cv2.getTrackbarPos("Adaptive C", self.WINDOW_NAME)
 
+    def _fit_view(self, image: np.ndarray) -> np.ndarray:
+        """가로세로 비율을 유지하면서 단계별 창 크기에 맞게 축소."""
+        h, w = image.shape[:2]
+        scale = min(self.VIEW_W / w, self.VIEW_H / h, 1.0)
+        size = (max(int(w * scale), 1), max(int(h * scale), 1))
+        return cv2.resize(image, size, interpolation=cv2.INTER_AREA)
+
     def _update_display(self):
-        """현재 파라미터로 스캔 알고리즘을 수행하고 4분할 격자 윈도우 표시."""
+        """현재 파라미터로 스캔 알고리즘을 수행하고 단계별 창 표시."""
         self._read_trackbar_values()
 
         scanner = DocumentScanner(
@@ -110,63 +129,30 @@ class InteractiveScannerGUI:
         results = scanner.scan(self.proc_image)
         self.last_results = results
 
-        # 4개 뷰 준비
-        # 1. 윤곽선 감지 뷰
-        contour_view = results["contour_drawn"].copy()
-        status_text = "Status: Document Found" if results["success"] else "Status: Looking for Document..."
+        # 처리 단계별 창 표시 (원본 → 전처리 → 엣지 → 윤곽선 → 최종 스캔본)
+        step_images = [
+            results["original"],
+            results["blurred"],
+            results["edges"],
+            results["contour_drawn"],
+            results["scanned"],
+        ]
+        for name, image in zip(self.STEP_WINDOWS, step_images):
+            cv2.imshow(name, self._fit_view(image))
+
+        # 조절 창에 현재 상태와 단축키 표시
+        panel = np.zeros((150, self.VIEW_W, 3), dtype=np.uint8)
+        status_text = "Document Found" if results["success"] else "Document NOT Found"
         status_color = (0, 255, 0) if results["success"] else (0, 0, 255)
-        cv2.putText(contour_view, status_text, (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, status_color, 2)
-        cv2.putText(
-            contour_view,
-            f"Canny: [{self.canny_low}, {self.canny_high}] | Blur: {self.blur_ksize}",
-            (20, 60),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (255, 255, 255),
-            1,
-        )
-
-        # 2. Canny 에지 뷰
-        edge_bgr = cv2.cvtColor(results["edges"], cv2.COLOR_GRAY2BGR)
-        cv2.putText(edge_bgr, "Canny Edges", (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-
-        # 3. 원근 보정본 (Warped)
-        h, w = contour_view.shape[:2]
-        if results["warped"] is not None:
-            warped_view = cv2.resize(results["warped"], (w, h))
-        else:
-            warped_view = np.zeros_like(contour_view)
-        cv2.putText(warped_view, "Warped Perspective", (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 200, 0), 2)
-
-        # 4. 적응형 이진화 최종본 (Scanned)
-        if results["scanned"] is not None:
-            scanned_bgr = cv2.cvtColor(results["scanned"], cv2.COLOR_GRAY2BGR)
-            scanned_view = cv2.resize(scanned_bgr, (w, h))
-        else:
-            scanned_view = np.zeros_like(contour_view)
-        cv2.putText(scanned_view, "Final Scanned Output (Adaptive B&W)", (20, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-        cv2.putText(
-            scanned_view,
-            f"BlockSize: {self.adaptive_block} | C: {self.adaptive_c}",
-            (20, 60),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.5,
-            (0, 0, 255),
-            1,
-        )
-
-        # 상하좌우 격자 합성 (2x2 Grid)
-        top_row = np.hstack([contour_view, edge_bgr])
-        bottom_row = np.hstack([warped_view, scanned_view])
-        grid = np.vstack([top_row, bottom_row])
-
-        # 하단 단축키 가이드 바
-        guide_bar = np.zeros((40, grid.shape[1], 3), dtype=np.uint8)
-        guide_text = "Hotkeys: [S] Save Scan Result | [R] Reset Trackbars | [Q / ESC] Quit"
-        cv2.putText(guide_bar, guide_text, (20, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
-        grid_with_guide = np.vstack([grid, guide_bar])
-
-        cv2.imshow(self.WINDOW_NAME, grid_with_guide)
+        cv2.putText(panel, status_text, (15, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7, status_color, 2)
+        lines = [
+            f"Blur: {self.blur_ksize}   Canny: {self.canny_low} / {self.canny_high}",
+            f"Adaptive Block: {self.adaptive_block}   C: {self.adaptive_c}",
+            "[S] Save   [R] Reset   [Q / ESC] Quit",
+        ]
+        for i, line in enumerate(lines):
+            cv2.putText(panel, line, (15, 65 + i * 30), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+        cv2.imshow(self.WINDOW_NAME, panel)
 
     def run(self):
         """GUI 메인 이벤트 루프."""
@@ -256,6 +242,7 @@ def main():
     parser.add_argument("--webcam", action="store_true", help="웹캠 실시간 스트림 모드 실행")
     parser.add_argument("--camera-id", type=int, default=0, help="웹캠 디바이스 ID (기본값: 0)")
     parser.add_argument("--output-dir", type=str, default="output", help="스캔본 저장 디렉터리")
+    parser.add_argument("--view-width", type=int, default=600, help="단계별 창의 가로 크기 (기본값: 600)")
     args = parser.parse_args()
 
     if args.webcam:
@@ -268,7 +255,9 @@ def main():
         if image is None:
             print(f"[오류] 유효한 이미지 형식이 아닙니다: {args.image}")
             sys.exit(1)
-        gui = InteractiveScannerGUI(image, output_dir=args.output_dir)
+        gui = InteractiveScannerGUI(
+            image, output_dir=args.output_dir, view_width=args.view_width
+        )
         gui.run()
     else:
         print("사용법 안내:")

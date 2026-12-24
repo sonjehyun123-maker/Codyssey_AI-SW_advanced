@@ -10,6 +10,7 @@ A3-1: 휴대폰으로 찍은 종이를 똑바르게 펴서 스캔하게 만들�
 
 import os
 from pathlib import Path
+from typing import Tuple
 import cv2
 import numpy as np
 
@@ -123,7 +124,7 @@ def apply_perspective_with_shadow(
 
 def generate_benchmark_dataset(out_dir=None):
     if out_dir is None:
-        out_dir = PROJECT_ROOT / "test_images"
+        out_dir = PROJECT_ROOT / "test_images_synthetic"
     os.makedirs(out_dir, exist_ok=True)
     canvas_w, canvas_h = 900, 900
 
