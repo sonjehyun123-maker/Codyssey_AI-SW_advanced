@@ -1,6 +1,6 @@
 """4단계: TF-IDF 벡터로 긍정/부정을 분류하고 오분류를 살펴본다.
 
-실행: python classify.py
+실행: python src/classify.py
 출력: confusion_matrix.png
 """
 from pathlib import Path
@@ -17,7 +17,7 @@ from tfidf import TfidfNumpy, load_documents
 
 RANDOM_STATE = 42
 NAMES = {0: "부정", 1: "긍정"}
-PLOT_PATH = Path(__file__).parent / "confusion_matrix.png"
+PLOT_PATH = Path(__file__).parent.parent / "confusion_matrix.png"
 
 
 def save_confusion_matrix(cm):

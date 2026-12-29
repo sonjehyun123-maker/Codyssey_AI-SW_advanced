@@ -1,13 +1,13 @@
 """2단계: TF-IDF를 NumPy로 직접 구현하고 sklearn 결과와 비교한다.
 
-실행: python tfidf.py   (먼저 python preprocess.py 를 실행해야 한다)
+실행: python src/tfidf.py   (먼저 python src/preprocess.py 를 실행해야 한다)
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-REVIEWS_PATH = Path(__file__).parent / "data" / "reviews.csv"
+REVIEWS_PATH = Path(__file__).parent.parent / "data" / "reviews.csv"
 
 
 def load_documents():

@@ -1,6 +1,6 @@
 """1단계: NSMC 리뷰를 불러와 정제하고 토큰화한다.
 
-실행: python preprocess.py
+실행: python src/preprocess.py
 입력: data/ratings_train.txt
 출력: data/reviews.csv (doc_id, document, label, tokens)
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 from konlpy.tag import Okt
 
-DATA_DIR = Path(__file__).parent / "data"
+DATA_DIR = Path(__file__).parent.parent / "data"
 RAW_PATH = DATA_DIR / "ratings_train.txt"
 OUT_PATH = DATA_DIR / "reviews.csv"
 

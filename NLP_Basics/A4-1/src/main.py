@@ -1,6 +1,6 @@
 """3단계: 코사인 유사도 기반 리뷰 검색
 
-실행: python main.py --query "배우 연기가 최고" --topk 5
+실행: python src/main.py --query "배우 연기가 최고" --topk 5
 """
 import argparse
 

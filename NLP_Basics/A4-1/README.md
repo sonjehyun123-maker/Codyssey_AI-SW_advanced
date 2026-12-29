@@ -15,10 +15,10 @@ pip install -r requirements.txt
 mkdir -p data
 curl -L -o data/ratings_train.txt https://raw.githubusercontent.com/e9t/nsmc/master/ratings_train.txt
 
-python preprocess.py    # 1. 전처리 (가장 먼저 실행)
-python tfidf.py         # 2. TF-IDF 검증
-python main.py --query "음악이 좋은 영화" --topk 5    # 3. 검색
-python classify.py      # 4. 분류 평가
+python src/preprocess.py    # 1. 전처리 (가장 먼저 실행)
+python src/tfidf.py         # 2. TF-IDF 검증
+python src/main.py --query "음악이 좋은 영화" --topk 5    # 3. 검색
+python src/classify.py      # 4. 분류 평가
 ```
 
 검색 예시 출력:
@@ -38,10 +38,10 @@ Query: "음악이 좋은 영화" -> 토큰: ['음악', '좋다']
 
 | 파일 | 역할 |
 |---|---|
-| `preprocess.py` | 데이터 로드, 정제, 토큰화, 불용어 제거 |
-| `tfidf.py` | TF-IDF 구현, sklearn 검증 |
-| `main.py` | 코사인 유사도 검색 |
-| `classify.py` | 분류, 혼동 행렬, 오분류 출력 |
+| `src/preprocess.py` | 데이터 로드, 정제, 토큰화, 불용어 제거 |
+| `src/tfidf.py` | TF-IDF 구현, sklearn 검증 |
+| `src/main.py` | 코사인 유사도 검색 |
+| `src/classify.py` | 분류, 혼동 행렬, 오분류 출력 |
 
 ## 1. 구현 요약
 
