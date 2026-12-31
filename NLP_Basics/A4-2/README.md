@@ -40,6 +40,7 @@ A4-2/
 │   ├── 보너스.md               # 보너스 과제 요구사항 정리
 │   └── 추가학습/               # 갈래별 추가 학습 문서 (00_학습지도.md부터)
 ├── A4-2학습용.md               # 개념 정리
+├── REPORT.md                   # 분석 보고서
 ├── requirements.txt
 └── README.md
 ```
@@ -113,9 +114,18 @@ A4-2/
 ## 4. 실행 방법
 
 ### 0) 설치
-Python 3.10 이상과 Java(JDK)가 필요합니다. KoNLPy의 Okt 분석기가 Java로 동작합니다.
+Python 3.10 이상과 Java가 필요합니다. KoNLPy의 Okt 분석기가 Java로 동작합니다.
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+`python`이 가상환경이 아닌 시스템 파이썬을 가리키면 `.venv/bin/python`으로 바꿔 실행합니다.
+
+Java가 없고 관리자 권한도 없다면 가상환경 안에 설치할 수 있습니다. `export`는 터미널을 새로 열 때마다 실행합니다.
+```bash
+.venv/bin/python -m pip install jdk4py
+export JAVA_HOME=$(.venv/bin/python -c "import jdk4py; print(jdk4py.JAVA_HOME)")
 ```
 
 ### 1) 문장 분석
@@ -216,6 +226,8 @@ SentimentAnalyzer().analyze("좋지 않다").label                      # '부�
 | 그냥 감동만 주면 좋은영화인가? | 긍정 / 부정 | `감동`, `좋다`만 보고 되묻는 말투를 읽지 못했다. **문맥** |
 | 배우연기는 정말 좋은데 스토리가 좀 그렇네요ㅎㅎ | 긍정 / 부정 | `좀 그렇다`는 사전에 없고 `정말 좋다`만 반영됐다. **복합 감성** |
 | 유쾌하고 밝은 색채 | 긍정 / 부정 | 글만 보면 긍정이다. 별점으로 붙인 라벨과 글이 어긋났다. **라벨 잡음** |
+
+오분류 12건과 답하지 못한 리뷰의 원인은 [REPORT.md](REPORT.md)에 있습니다.
 
 ### 규칙 기반과 통계 기반 비교
 
